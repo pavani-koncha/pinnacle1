@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentiment Analysis · Pinnacle Labs</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #22c55e;
+      --green-dark: #16a34a;
+      --green-dim: rgba(34,197,94,0.12);
+      --red: #ef4444;
+      --red-dim: rgba(239,68,68,0.12);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245,158,11,0.12);
+      --gray: #a3a3a3;
+      --gray-dim: rgba(163,163,163,0.12);
+      --bg: #080808;
+      --surface: #111111;
+      --surface2: #181818;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text: #f0f0f0;
+      --muted: #666;
+      --muted2: #999;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── BG GRID ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(34,197,94,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34,197,94,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 40px;
+      background: rgba(8,8,8,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px; font-weight: 700;
+      color: var(--green);
+      letter-spacing: -0.5px;
+    }
+    .nav-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      letter-spacing: 3px; text-transform: uppercase;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 80px 24px 60px;
+    }
+    .hero-tag {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; letter-spacing: 4px;
+      text-transform: uppercase; color: var(--green);
+      background: var(--green-dim);
+      border: 1px solid rgba(34,197,94,0.25);
+      border-radius: 99px; padding: 6px 18px;
+      margin-bottom: 28px;
+      animation: fadeDown 0.6s ease both;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: -2px;
+      background: linear-gradient(160deg, #fff 30%, #444 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 20px;
+      animation: fadeDown 0.6s 0.1s ease both;
+    }
+    .hero h1 span { color: var(--green); -webkit-text-fill-color: var(--green); }
+    .hero p {
+      font-size: 17px; color: var(--muted2);
+      max-width: 480px; margin: 0 auto 48px;
+      line-height: 1.7; font-weight: 300;
+      animation: fadeDown 0.6s 0.2s ease both;
+    }
+
+    /* ── MAIN CARD ── */
+    .card {
+      position: relative; z-index: 1;
+      max-width: 700px; margin: 0 auto;
+      padding: 0 20px 80px;
+      animation: fadeDown 0.6s 0.3s ease both;
+    }
+    .input-box {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      transition: border-color 0.3s;
+    }
+    .input-box:focus-within { border-color: rgba(34,197,94,0.4); }
+
+    .sample-strip {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      padding: 16px 20px 0;
+    }
+    .sample-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 99px; padding: 5px 14px;
+      cursor: pointer; transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .sample-btn:hover { color: var(--text); border-color: var(--border2); }
+
+    textarea {
+      width: 100%; min-height: 160px;
+      background: transparent; border: none; outline: none; resize: vertical;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 16px; line-height: 1.75;
+      padding: 20px; caret-color: var(--green);
+    }
+    textarea::placeholder { color: var(--muted); }
+
+    .input-footer {
+      border-top: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .char-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px; color: var(--muted);
+    }
+
+    .analyze-btn {
+      display: flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      color: #fff; border: none;
+      border-radius: 10px; padding: 11px 28px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; letter-spacing: 0.3px;
+      box-shadow: 0 0 24px rgba(34,197,94,0.3);
+      transition: all 0.25s;
+    }
+    .analyze-btn:hover { transform: translateY(-1px); box-shadow: 0 0 36px rgba(34,197,94,0.45); }
+    .analyze-btn:active { transform: scale(0.97); }
+    .analyze-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-arrow { transition: transform 0.2s; }
+    .analyze-btn:hover .btn-arrow { transform: translateX(3px); }
+
+    /* ── API KEY WARNING ── */
+    .api-warning {
+      background: var(--amber-dim);
+      border: 1px solid rgba(245,158,11,0.3);
+      border-radius: 14px; padding: 16px 20px;
+      margin-bottom: 16px;
+      font-size: 14px; line-height: 1.6; color: #d97706;
+    }
+    .api-warning strong { color: var(--amber); display: block; margin-bottom: 4px; }
+    .api-key-row {
+      display: flex; gap: 10px; margin-top: 12px;
+    }
+    .api-key-input {
+      flex: 1; background: var(--surface); border: 1px solid var(--border2);
+      border-radius: 8px; padding: 9px 14px;
+      color: var(--text); font-family: 'DM Mono', monospace;
+      font-size: 13px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .api-key-input:focus { border-color: rgba(245,158,11,0.5); }
+    .save-key-btn {
+      background: var(--amber); color: #000; border: none;
+      border-radius: 8px; padding: 9px 18px;
+      font-weight: 600; font-size: 13px; cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .save-key-btn:hover { opacity: 0.85; }
+
+    /* ── LOADING ── */
+    .loading {
+      display: none; text-align: center;
+      padding: 40px 0; color: var(--muted2); font-size: 15px;
+    }
+    .dots { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: middle; }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+
+    /* ── ERROR ── */
+    .error-box {
+      display: none;
+      background: var(--red-dim); border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 14px; padding: 14px 18px;
+      color: #fca5a5; font-size: 14px; margin-bottom: 16px;
+    }
+
+    /* ── RESULT ── */
+    .result { display: none; }
+
+    .verdict-card {
+      border-radius: 18px; padding: 28px 32px;
+      margin-bottom: 14px; position: relative; overflow: hidden;
+      border: 1px solid transparent;
+    }
+    .verdict-card::before {
+      content: attr(data-icon);
+      position: absolute; right: -10px; bottom: -20px;
+      font-size: 130px; opacity: 0.06; line-height: 1;
+      pointer-events: none;
+    }
+    .verdict-top {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+    }
+    .verdict-label-small {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 4px; text-transform: uppercase;
+      margin-bottom: 8px; opacity: 0.6;
+    }
+    .verdict-name {
+      font-family: 'Playfair Display', serif;
+      font-size: 40px; font-weight: 900;
+      letter-spacing: -1.5px; line-height: 1;
+    }
+    .verdict-summary {
+      font-size: 14px; line-height: 1.65;
+      margin-top: 12px; opacity: 0.75; max-width: 440px;
+    }
+    .verdict-confidence {
+      text-align: right; flex-shrink: 0;
+    }
+    .confidence-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 52px; font-weight: 900;
+      line-height: 1; letter-spacing: -2px;
+    }
+    .confidence-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 3px;
+      text-transform: uppercase; opacity: 0.5;
+    }
+    .tags-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; padding: 4px 14px;
+      border-radius: 99px; border: 1px solid;
+      letter-spacing: 0.5px;
+    }
+
+    /* scores */
+    .scores-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 24px 28px; margin-bottom: 14px;
+    }
+    .scores-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 4px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .score-row {
+      display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+    }
+    .score-row:last-child { margin-bottom: 0; }
+    .score-key {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px; color: var(--muted2);
+      width: 68px; text-transform: capitalize;
+    }
+    .bar-track {
+      flex: 1; height: 8px;
+      background: var(--surface2); border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 99px;
+      width: 0; transition: width 0.8s cubic-bezier(.4,0,.2,1);
+    }
+    .score-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px; color: var(--muted); width: 32px; text-align: right;
+    }
+
+    /* ── HISTORY ── */
+    .history { display: none; margin-top: 28px; }
+    .history-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 4px;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .hist-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 16px; margin-bottom: 7px;
+    }
+    .hist-text {
+      font-size: 13px; color: var(--muted2);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+    }
+    .hist-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; padding: 3px 12px;
+      border-radius: 99px; border: 1px solid;
+      text-transform: capitalize; flex-shrink: 0;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center; padding: 40px 24px;
+      border-top: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--muted);
+      letter-spacing: 2px;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.2; transform: scale(0.8); }
+      50%       { opacity: 1;   transform: scale(1.2); }
+    }
+    .anim-up { animation: fadeUp 0.45s ease both; }
+
+    @media (max-width: 540px) {
+      nav { padding: 14px 20px; }
+      .hero { padding: 50px 20px 40px; }
+      .verdict-top { flex-direction: column; }
+      .verdict-confidence { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <span class="nav-logo">SentiAI</span>
+  <span class="nav-badge">Pinnacle Labs · Data Science</span>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">AI-Powered NLP Tool</div>
+  <h1>Sentiment<br /><span>Analysis</span></h1>
+  <p>Paste any text — reviews, tweets, customer feedback — and discover the emotion hidden within.</p>
+</section>
+
+<!-- MAIN -->
+<main class="card">
+
+  <!-- API KEY WARNING -->
+  <div class="api-warning" id="apiWarning">
+    <strong>⚙ Enter your Anthropic API Key to get started</strong>
+    Your key is stored only in your browser's memory (never sent anywhere else) and is used to call the Claude AI model.
+    Get one free at <a href="https://console.anthropic.com" target="_blank" style="color:var(--amber)">console.anthropic.com</a>
+    <div class="api-key-row">
+      <input type="password" class="api-key-input" id="apiKeyInput" placeholder="sk-ant-..." />
+      <button class="save-key-btn" onclick="saveKey()">Save</button>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- INPUT -->
+  <div class="input-box">
+    <div class="sample-strip">
+      <button class="sample-btn" onclick="useSample(0)">Sample 1 · Positive</button>
+      <button class="sample-btn" onclick="useSample(1)">Sample 2 · Negative</button>
+      <button class="sample-btn" onclick="useSample(2)">Sample 3 · Neutral</button>
+      <button class="sample-btn" onclick="useSample(3)">Sample 4 · Mixed</button>
+    </div>
+    <textarea id="inputText" placeholder="Type or paste your text here…"></textarea>
+    <div class="input-footer">
+      <span class="char-count" id="charCount">0 characters</span>
+      <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+        Analyze <span class="btn-arrow">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading" id="loadingBox">
+    Analyzing sentiment
+    <span class="dots">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </span>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result" id="resultBox">
+
+    <!-- Verdict -->
+    <div class="verdict-card anim-up" id="verdictCard">
+      <div class="verdict-top">
+        <div>
+          <div class="verdict-label-small">Detected Sentiment</div>
+          <div class="verdict-name" id="verdictName"></div>
+          <div class="verdict-summary" id="verdictSummary"></div>
+        </div>
+        <div class="verdict-confidence">
+          <div class="confidence-num" id="confidenceNum"></div>
+          <div class="confidence-label">confidence</div>
+        </div>
+      </div>
+      <div class="tags-row" id="tagsRow"></div>
+    </div>
+
+    <!-- Scores -->
+    <div class="scores-card anim-up">
+      <div class="scores-title">Score Breakdown</div>
+      <div id="scoresBars"></div>
+    </div>
+
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history" id="historyBox">
+    <div class="history-title">Recent Analyses</div>
+    <div id="historyList"></div>
+  </div>
+
+</main>
+
+<footer>PINNACLE LABS · DATA SCIENCE INTERNSHIP 2026</footer>
+
+<script>
+  const SAMPLES = [
+    "I absolutely loved the movie! The acting was superb and the storyline kept me completely hooked from start to finish. A must-watch!",
+    "The delivery was three days late, the package arrived damaged, and customer support was completely useless. Never ordering from this store again.",
+    "The quarterly board meeting is scheduled for Thursday at 3:00 PM in Conference Room B. Kindly bring your laptops and the updated reports.",
+    "I'm genuinely excited about the new job offer, but I'm also feeling quite nervous about the increased responsibilities and new city."
+  ];
+
+  const PALETTE = {
+    positive: { color: '#22c55e', dim: 'rgba(34,197,94,0.12)', border: 'rgba(34,197,94,0.3)', icon: '◉' },
+    negative:  { color: '#ef4444', dim: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.3)',  icon: '◎' },
+    neutral:   { color: '#a3a3a3', dim: 'rgba(163,163,163,0.1)', border: 'rgba(163,163,163,0.25)', icon: '○' },
+    mixed:     { color: '#f59e0b', dim: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)', icon: '◍' },
+  };
+
+  let apiKey = '';
+  let history = [];
+  let dotInterval;
+
+  // ── API KEY ──
+  function saveKey() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (!val.startsWith('sk-')) { alert('Please enter a valid Anthropic API key (starts with sk-)'); return; }
+    apiKey = val;
+    document.getElementById('apiWarning').style.display = 'none';
+  }
+
+  // ── SAMPLES ──
+  function useSample(i) {
+    document.getElementById('inputText').value = SAMPLES[i];
+    updateCount();
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  // ── CHAR COUNT ──
+  document.getElementById('inputText').addEventListener('input', () => {
+    updateCount();
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+  });
+  function updateCount() {
+    const n = document.getElementById('inputText').value.length;
+    document.getElementById('charCount').textContent = n + ' character' + (n !== 1 ? 's' : '');
+  }
+
+  // ── LOADING ──
+  function setLoading(on) {
+    document.getElementById('loadingBox').style.display = on ? 'block' : 'none';
+    document.getElementById('analyzeBtn').disabled = on;
+    if (on) {
+      let d = 0;
+      dotInterval = setInterval(() => {
+        document.querySelectorAll('.dot').forEach((dot, i) => {
+          dot.style.opacity = i === d % 3 ? '1' : '0.2';
+        });
+        d++;
+      }, 350);
+    } else {
+      clearInterval(dotInterval);
+    }
+  }
+
+  // ── ANALYZE ──
+  async function analyze() {
+    const text = document.getElementById('inputText').value.trim();
+    if (!text) { showError('Please enter some text to analyze.'); return; }
+    if (!apiKey) { showError('Please enter your Anthropic API key above first.'); return; }
+
+    setLoading(true);
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+
+    const prompt = `Analyze the sentiment of the following text. Respond ONLY with a valid JSON object — no markdown, no explanation, no backticks.
+
+Text: "${text}"
+
+Return exactly this JSON:
+{
+  "sentiment": "positive" or "negative" or "neutral" or "mixed",
+  "confidence": <integer 0-100>,
+  "scores": { "positive": <integer 0-100>, "negative": <integer 0-100>, "neutral": <integer 0-100> },
+  "emotion_tags": [<up to 3 lowercase emotion words>],
+  "summary": "<one concise sentence explaining the sentiment>",
+  "intensity": "low" or "medium" or "high"
+}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 500,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || 'API error ' + res.status);
+      }
+
+      const data = await res.json();
+      const raw = (data.content || []).map(b => b.text || '').join('').trim();
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const result = JSON.parse(clean);
+      showResult(result, text);
+
+    } catch (e) {
+      showError('Analysis failed: ' + e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── SHOW ERROR ──
+  function showError(msg) {
+    const el = document.getElementById('errorBox');
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'block';
+  }
+
+  // ── SHOW RESULT ──
+  function showResult(r, text) {
+    const p = PALETTE[r.sentiment] || PALETTE.neutral;
+    const name = r.sentiment.charAt(0).toUpperCase() + r.sentiment.slice(1);
+
+    // verdict card
+    const card = document.getElementById('verdictCard');
+    card.style.background = p.dim;
+    card.style.borderColor = p.border;
+    card.setAttribute('data-icon', p.icon);
+
+    document.getElementById('verdictName').textContent = name;
+    document.getElementById('verdictName').style.color = p.color;
+    document.getElementById('confidenceNum').textContent = r.confidence + '%';
+    document.getElementById('confidenceNum').style.color = p.color;
+    document.getElementById('verdictSummary').textContent = r.summary;
+
+    // tags
+    const tagsRow = document.getElementById('tagsRow');
+    tagsRow.innerHTML = (r.emotion_tags || []).map(t =>
+      `<span class="tag" style="color:${p.color}; border-color:${p.border}; background:${p.dim}">${t}</span>`
+    ).join('') +
+    `<span class="tag" style="color:var(--muted2); border-color:var(--border); background:var(--surface2)">intensity: ${r.intensity}</span>`;
+
+    // score bars
+    const bars = document.getElementById('scoresBars');
+    bars.innerHTML = '';
+    const barColors = { positive: '#22c55e', negative: '#ef4444', neutral: '#a3a3a3' };
+    Object.entries(r.scores).forEach(([key, val]) => {
+      const bc = barColors[key] || '#888';
+      const row = document.createElement('div');
+      row.className = 'score-row';
+      row.innerHTML = `
+        <span class="score-key">${key}</span>
+        <div class="bar-track">
+          <div class="bar-fill" id="bar-${key}" style="background:${bc}"></div>
+        </div>
+        <span class="score-val">${val}</span>`;
+      bars.appendChild(row);
+      setTimeout(() => {
+        document.getElementById('bar-' + key).style.width = val + '%';
+      }, 80);
+    });
+
+    document.getElementById('resultBox').style.display = 'block';
+
+    // history
+    history.unshift({ text: text.slice(0, 60) + (text.length > 60 ? '…' : ''), sentiment: r.sentiment });
+    if (history.length > 6) history.pop();
+    renderHistory();
+
+    // scroll to result
+    setTimeout(() => document.getElementById('resultBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+  }
+
+  // ── HISTORY ──
+  function renderHistory() {
+    if (!history.length) return;
+    document.getElementById('historyBox').style.display = 'block';
+    const list = document.getElementById('historyList');
+    list.innerHTML = history.map(h => {
+      const p = PALETTE[h.sentiment] || PALETTE.neutral;
+      return `<div class="hist-item">
+        <span class="hist-text">${h.text}</span>
+        <span class="hist-badge" style="color:${p.color}; border-color:${p.border}; background:${p.dim}">${h.sentiment}</span>
+      </div>`;
+    }).join('');
+  }
+</script>
+</body>
+</html>
